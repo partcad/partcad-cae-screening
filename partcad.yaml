@@ -18,9 +18,7 @@ desc: |
   through them, and how much power that takes.
 
 # It needs the first PartCAD release that asks what flows around an object
-# (`domain: around`), and names it in a `partcad:` once it has a repository of its
-# own. Here it is always beside the PartCAD it is written for, whose own version is
-# raised only as that is released.
+# (`domain: around`), and names it in a `partcad:` as soon as there is one.
 
 pythonRequirements:
   - numpy

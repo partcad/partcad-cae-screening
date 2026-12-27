@@ -1,0 +1,63 @@
+# The closed forms, over real solids of the CAD kernel: everything this package answers with.
+#
+# Nightly as well as on a push, because what is under test is written against
+# PartCAD's sandbox contract -- `cae_support`, `flow_shape`, `record` -- which lives
+# in a package with a release cycle of its own. It is installed from PartCAD's
+# `devel` rather than from PyPI, so that a change there that moves the contract
+# fails here before it is released.
+name: Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "0 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The ends of what PartCAD supports.
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          set -e
+          python -m pip install --upgrade pip
+          python -m pip install pytest pyyaml "partcad @ git+https://github.com/partcad/partcad@devel"
+          # `domain: around` is not on `devel` yet but on the branch that brings it.
+          # Without it every test here is skipped, which would say nothing. Once
+          # `devel` has it, this does nothing and can go.
+          has_around() {
+            python -c 'import os, partcad, sys; sys.exit(not os.path.isfile(os.path.join(os.path.dirname(partcad.__file__), "wrappers", "flow_shape.py")))'
+          }
+          if ! has_around; then
+            python -m pip install --force-reinstall --no-deps \
+              "partcad @ git+https://github.com/partcad/partcad@claude/nice-edison-n34b62"
+            has_around
+          fi
+          # The CAD kernel PartCAD's sandboxes have and its wheel does not carry, at the
+          # version PartCAD says, since a later one is another API.
+          ocp="$(python -c 'from partcad import sandbox_versions; print(sandbox_versions.OCP)')"
+          python -m pip install "$ocp" numpy
+
+      - name: Run the tests
+        run: pytest -v -rs -c /dev/null --rootdir . .
