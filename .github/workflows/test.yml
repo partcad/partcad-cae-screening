@@ -43,17 +43,6 @@ jobs:
           set -e
           python -m pip install --upgrade pip
           python -m pip install pytest pyyaml "partcad @ git+https://github.com/partcad/partcad@devel"
-          # `domain: around` is not on `devel` yet but on the branch that brings it.
-          # Without it every test here is skipped, which would say nothing. Once
-          # `devel` has it, this does nothing and can go.
-          has_around() {
-            python -c 'import os, partcad, sys; sys.exit(not os.path.isfile(os.path.join(os.path.dirname(partcad.__file__), "wrappers", "flow_shape.py")))'
-          }
-          if ! has_around; then
-            python -m pip install --force-reinstall --no-deps \
-              "partcad @ git+https://github.com/partcad/partcad@claude/nice-edison-n34b62"
-            has_around
-          fi
           # The CAD kernel PartCAD's sandboxes have and its wheel does not carry, at the
           # version PartCAD says, since a later one is another API.
           ocp="$(python -c 'from partcad import sandbox_versions; print(sandbox_versions.OCP)')"
